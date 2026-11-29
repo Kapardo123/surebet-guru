@@ -1,21 +1,27 @@
 /**
+ * Gold passes are one-time payments: no subscription, nothing renews.
  * Prices shown on the web. Keep in sync with PLAN_CENTS / SINGLE_TIP_CENTS in
  * supabase/functions/create-payment — that is what Stripe actually charges.
  * In the Android app the price string comes from Google Play via RevenueCat.
  */
 export interface Plan {
-  duration: 7 | 15 | 30;
+  duration: 7 | 30 | 90;
   label: string;
   days: string;
   cents: number;
   popular?: boolean;
+  /** Lowest price per day. */
+  best?: boolean;
 }
 
 export const PLANS: Plan[] = [
-  { duration: 7, label: "Weekly pass", days: "7 Days", cents: 799 },
-  { duration: 15, label: "Pro access", days: "15 Days", cents: 1299, popular: true },
-  { duration: 30, label: "Monthly VIP", days: "30 Days", cents: 1999 },
+  { duration: 7, label: "Week Pass", days: "7 Days", cents: 499 },
+  { duration: 30, label: "Month Pass", days: "30 Days", cents: 1299, popular: true },
+  { duration: 90, label: "Season Pass", days: "90 Days", cents: 2999, best: true },
 ];
+
+/** Shown next to the passes: the selling point of one-time payments. */
+export const ONE_TIME_NOTE = "One payment. No subscription, nothing renews.";
 
 export const SINGLE_TIP_CENTS = 99;
 /** Google Play / RevenueCat product id of the $0.99 consumable. */

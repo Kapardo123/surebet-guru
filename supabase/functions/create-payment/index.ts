@@ -10,10 +10,11 @@ const corsHeaders = {
 // Prices in US cents. Keep in sync with src/lib/pricing.ts.
 // Prices are sent inline (price_data), so changing them here is all it takes
 // on the web; no Stripe dashboard prices or payment links to recreate.
+// One-time passes (mode "payment"): nothing renews.
 const PLAN_CENTS: Record<number, { cents: number; name: string }> = {
-  7: { cents: 799, name: "GSB Gold - 7 days" },
-  15: { cents: 1299, name: "GSB Gold - 15 days" },
-  30: { cents: 1999, name: "GSB Gold - 30 days" },
+  7: { cents: 499, name: "Gold Week Pass - 7 days" },
+  30: { cents: 1299, name: "Gold Month Pass - 30 days" },
+  90: { cents: 2999, name: "Gold Season Pass - 90 days" },
 };
 const SINGLE_TIP_CENTS = 99;
 const WEEKEND_PACK_CENTS = 299;

@@ -16,7 +16,7 @@ import { Switch } from "@/components/ui/switch";
 import { usePushNotifications } from "@/hooks/usePushNotifications";
 import { Capacitor } from "@capacitor/core";
 import { getOfferings, purchasePackage, presentPaywall, restorePurchases } from "@/integrations/revenuecat";
-import { PLANS, usd, perDay, saving, SINGLE_TIP_CENTS, WEEKEND_PACK_CENTS } from "@/lib/pricing";
+import { PLANS, usd, perDay, saving, SINGLE_TIP_CENTS, WEEKEND_PACK_CENTS, ONE_TIME_NOTE } from "@/lib/pricing";
 import { APP_VERSION, APP_BUILD } from "@/lib/version";
 import { track } from "@/lib/analytics";
 import { buyWeekendPack, startPlanCheckout, verifyCheckout } from "@/lib/tipUnlocks";
@@ -88,6 +88,15 @@ export default function Premium() {
     }
   };
 
+  // RevenueCat package for a pass: the standard slot for its length, else one
+  // whose identifier names the number of days (e.g. "gold_90").
+  const packageFor = (duration: number) => {
+    const cur = rcOfferings?.current;
+    if (!cur) return null;
+    const slot = duration === 7 ? cur.weekly : duration === 30 ? cur.monthly : duration === 90 ? cur.threeMonth : null;
+    return slot ?? cur.availablePackages?.find((p: any) => String(p.identifier).includes(String(duration))) ?? null;
+  };
+
   const handleBuy = async (duration: number) => {
     if (!user) {
       navigate("/auth?redirect=/premium");
@@ -100,12 +109,7 @@ export default function Premium() {
         if (info) {
           await refresh(info, duration);
         } else if (rcOfferings?.current) {
-          let pkg = null;
-          if (duration === 7) pkg = rcOfferings.current.weekly;
-          else if (duration === 30) pkg = rcOfferings.current.monthly;
-          else {
-            pkg = rcOfferings.current.availablePackages.find((p: any) => p.identifier.includes('15'));
-          }
+          const pkg = packageFor(duration);
           if (pkg) {
             track("plan_checkout_started", { duration, platform: "android" });
             const dInfo = await purchasePackage(pkg);
@@ -140,12 +144,7 @@ export default function Premium() {
   // Helper to get localized price from RC
   const getPlanPrice = (plan: any) => {
     if (Capacitor.getPlatform() !== 'web' && rcOfferings?.current) {
-      let pkg = null;
-      if (plan.duration === 7) pkg = rcOfferings.current.weekly;
-      else if (plan.duration === 30) pkg = rcOfferings.current.monthly;
-      else {
-        pkg = rcOfferings.current.availablePackages.find((p: any) => p.identifier.includes('15'));
-      }
+      const pkg = packageFor(plan.duration);
       if (pkg && pkg.product) {
         return pkg.product.priceString;
       }
@@ -265,7 +264,7 @@ export default function Premium() {
                 days={plan.days}
                 price={getPlanPrice(plan)}
                 perDay={plan.perDay}
-                badge={plan.popular ? "Most popular" : plan.save}
+                badge={plan.popular ? "Most popular" : plan.best ? "Best value" : plan.save}
                 featured={plan.popular}
                 loading={loading === plan.duration}
                 disabled={loading !== null}
@@ -273,8 +272,9 @@ export default function Premium() {
               />
             ))}
           </div>
+          <p className="mt-4 text-[14px] font-semibold text-center">{ONE_TIME_NOTE}</p>
           {!user && (
-            <p className="mt-4 text-[14px] text-muted-foreground text-center">You'll be asked to sign in before paying.</p>
+            <p className="mt-1 text-[14px] text-muted-foreground text-center">You'll be asked to sign in before paying.</p>
           )}
 
           {/* Single-card option */}
